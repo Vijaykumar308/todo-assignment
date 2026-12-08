@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import TaskFilters from './components/TaskFilters'
+import TaskForm from './components/TaskForm'
+import TaskList from './components/TaskList'
+import { useTasks } from './hooks/useTasks'
+import styles from './styles/App.module.css'
+
+function App() {
+  const { tasks, addTask, toggleTask, updateTask, deleteTask, storageError } = useTasks()
+  const [filter, setFilter] = useState('all')
+  const [isDark, setIsDark] = useState(false)
+
+  const counts = {
+    all: tasks.length,
+    active: tasks.filter((task) => !task.completed).length,
+    completed: tasks.filter((task) => task.completed).length,
+  }
+
+  const visibleTasks = tasks.filter((task) => {
+    if (filter === 'active') return !task.completed
+    if (filter === 'completed') return task.completed
+    return true
+  })
+
+  return (
+    <div className={`${styles.page} ${isDark ? styles.dark : ''}`}>
+      <main className={styles.container}>
+        <header className={styles.header}>
+          <div>
+            <p className={styles.eyebrow}>REACT ASSIGNMENT</p>
+            <h1>Task Management App</h1>
+            <p className={styles.description}>
+              Add tasks, keep track of your progress, and stay organized.
+            </p>
+          </div>
+          <button
+            className={styles.themeButton}
+            type="button"
+            onClick={() => setIsDark((current) => !current)}
+            aria-pressed={isDark}
+          >
+            Switch to {isDark ? 'light' : 'dark'} mode
+          </button>
+        </header>
+
+        <section className={styles.taskCard} aria-label="Task manager">
+          <TaskForm onAdd={addTask} />
+
+          {storageError && (
+            <p className={styles.storageError} role="alert">{storageError}</p>
+          )}
+
+          <div className={styles.listHeading}>
+            <h2>My tasks</h2>
+            <span>{counts.all} {counts.all === 1 ? 'task' : 'tasks'}</span>
+          </div>
+
+          <TaskFilters
+            currentFilter={filter}
+            counts={counts}
+            onChange={setFilter}
+          />
+          <TaskList
+            tasks={visibleTasks}
+            filter={filter}
+            onToggle={toggleTask}
+            onUpdate={updateTask}
+            onDelete={deleteTask}
+          />
+        </section>
+
+        <footer className={styles.footer}>Your tasks are saved in this browser.</footer>
+      </main>
+    </div>
+  )
+}
+
+export default App
