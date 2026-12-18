@@ -1,14 +1,43 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import TaskFilters from './components/TaskFilters'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import { useTasks } from './hooks/useTasks'
 import styles from './styles/App.module.css'
 
+const THEME_STORAGE_KEY = 'todos.theme.v1'
+
+const readThemePreference = () => {
+  try {
+    return {
+      isDark: window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark',
+      error: null,
+    }
+  } catch {
+    return {
+      isDark: false,
+      error: 'Theme preference could not be read from this browser.',
+    }
+  }
+}
+
 function App() {
   const { tasks, addTask, toggleTask, updateTask, deleteTask, storageError } = useTasks()
   const [filter, setFilter] = useState('all')
-  const [isDark, setIsDark] = useState(false)
+  const [theme, setTheme] = useState(readThemePreference)
+  const { isDark, error: themeStorageError } = theme
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light')
+      setTheme((current) => ({ ...current, error: null }))
+    } catch {
+      setTheme((current) => ({
+        ...current,
+        error: 'Theme preference could not be saved in this browser.',
+      }))
+    }
+  }, [isDark])
 
   const counts = {
     all: tasks.length,
@@ -36,7 +65,7 @@ function App() {
           <button
             className={styles.themeButton}
             type="button"
-            onClick={() => setIsDark((current) => !current)}
+            onClick={() => setTheme((current) => ({ ...current, isDark: !current.isDark }))}
             aria-pressed={isDark}
           >
             Switch to {isDark ? 'light' : 'dark'} mode
@@ -48,6 +77,9 @@ function App() {
 
           {storageError && (
             <p className={styles.storageError} role="alert">{storageError}</p>
+          )}
+          {themeStorageError && (
+            <p className={styles.storageError} role="alert">{themeStorageError}</p>
           )}
 
           <div className={styles.listHeading}>

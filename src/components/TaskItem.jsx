@@ -15,7 +15,11 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }) {
       return
     }
 
-    onUpdate(task.id, updatedTitle)
+    if (!onUpdate(task.id, updatedTitle)) {
+      setError('A task with this name already exists.')
+      return
+    }
+
     setError('')
     setIsEditing(false)
   }
@@ -51,6 +55,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }) {
       ) : (
         <>
           <label className={styles.taskLabel}>
+            
             <input
               className={styles.checkbox}
               type="checkbox"

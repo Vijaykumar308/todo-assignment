@@ -14,7 +14,11 @@ function TaskForm({ onAdd }) {
       return
     }
 
-    onAdd(taskTitle)
+    if (!onAdd(taskTitle)) {
+      setError('A task with this name already exists.')
+      return
+    }
+
     setTitle('')
     setError('')
   }

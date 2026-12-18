@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 
 const STORAGE_KEY = 'todos.tasks.v1'
-const LEGACY_STORAGE_KEY = 'daymark.tasks.v1'
 
-function isTask(value) {
+const isTask = (value) => {
   return value
     && typeof value.id === 'string'
     && typeof value.title === 'string'
     && typeof value.completed === 'boolean'
 }
 
-function readTasks() {
+const hasDuplicateTitle = (tasks, title, excludeId) => {
+  const normalizedTitle = title.trim().toLowerCase()
+  return tasks.some((task) => (
+    task.id !== excludeId && task.title.trim().toLowerCase() === normalizedTitle
+  ))
+}
+
+const readTasks = () => {
   try {
-    const currentSaved = window.localStorage.getItem(STORAGE_KEY)
-    const saved = currentSaved ?? window.localStorage.getItem(LEGACY_STORAGE_KEY)
+    const saved = window.localStorage.getItem(STORAGE_KEY)
     if (!saved) return { tasks: [], error: null }
 
     const parsed = JSON.parse(saved)
@@ -24,17 +29,9 @@ function readTasks() {
     const tasks = parsed
       .filter(isTask)
       .map(({ id, title, completed }) => ({ id, title, completed }))
-    let error = tasks.length === parsed.length
+    const error = tasks.length === parsed.length
       ? null
       : 'Some saved tasks could not be restored.'
-
-    if (currentSaved === null) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
-      } catch {
-        error = error ?? 'Your tasks could not be saved in this browser.'
-      }
-    }
 
     return { tasks, error }
   } catch {
@@ -42,12 +39,12 @@ function readTasks() {
   }
 }
 
-function createTaskId() {
+const createTaskId = () => {
   return globalThis.crypto?.randomUUID?.()
     ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
-export function useTasks() {
+export const useTasks = () => {
   const [data, setData] = useState(readTasks)
   const previousTasks = useRef(data.tasks)
 
@@ -66,14 +63,17 @@ export function useTasks() {
     }
   }, [data.tasks])
 
-  function addTask(title) {
+  const addTask = (title) => {
+    if (hasDuplicateTitle(data.tasks, title)) return false
+
     setData((current) => ({
       ...current,
       tasks: [...current.tasks, { id: createTaskId(), title, completed: false }],
     }))
+    return true
   }
 
-  function toggleTask(id) {
+  const toggleTask = (id) => {
     setData((current) => ({
       ...current,
       tasks: current.tasks.map((task) => (
@@ -82,16 +82,19 @@ export function useTasks() {
     }))
   }
 
-  function updateTask(id, title) {
+  const updateTask = (id, title) => {
+    if (hasDuplicateTitle(data.tasks, title, id)) return false
+
     setData((current) => ({
       ...current,
       tasks: current.tasks.map((task) => (
         task.id === id ? { ...task, title } : task
       )),
     }))
+    return true
   }
 
-  function deleteTask(id) {
+  const deleteTask = (id) => {
     setData((current) => ({
       ...current,
       tasks: current.tasks.filter((task) => task.id !== id),
