@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-const STORAGE_KEY = 'daymark.tasks.v1'
+const STORAGE_KEY = 'todos.tasks.v1'
+const LEGACY_STORAGE_KEY = 'daymark.tasks.v1'
 
 function isTask(value) {
   return value
@@ -11,7 +12,8 @@ function isTask(value) {
 
 function readTasks() {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY)
+    const currentSaved = window.localStorage.getItem(STORAGE_KEY)
+    const saved = currentSaved ?? window.localStorage.getItem(LEGACY_STORAGE_KEY)
     if (!saved) return { tasks: [], error: null }
 
     const parsed = JSON.parse(saved)
@@ -22,11 +24,19 @@ function readTasks() {
     const tasks = parsed
       .filter(isTask)
       .map(({ id, title, completed }) => ({ id, title, completed }))
+    let error = tasks.length === parsed.length
+      ? null
+      : 'Some saved tasks could not be restored.'
 
-    return {
-      tasks,
-      error: tasks.length === parsed.length ? null : 'Some saved tasks could not be restored.',
+    if (currentSaved === null) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+      } catch {
+        error = error ?? 'Your tasks could not be saved in this browser.'
+      }
     }
+
+    return { tasks, error }
   } catch {
     return { tasks: [], error: 'Saved tasks could not be read.' }
   }

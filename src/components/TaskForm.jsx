@@ -5,7 +5,7 @@ function TaskForm({ onAdd }) {
   const [title, setTitle] = useState('')
   const [error, setError] = useState('')
 
-  function handleSubmit(event) {
+  const handleSubmit = (event) => {
     event.preventDefault()
     const taskTitle = title.trim()
 
@@ -19,7 +19,7 @@ function TaskForm({ onAdd }) {
     setError('')
   }
 
-  function handleChange(event) {
+  const handleChange = (event) => {
     setTitle(event.target.value)
     if (event.target.value.trim()) setError('')
   }

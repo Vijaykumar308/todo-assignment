@@ -6,7 +6,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }) {
   const [title, setTitle] = useState(task.title)
   const [error, setError] = useState('')
 
-  function saveEdit(event) {
+  const saveEdit = (event) => {
     event.preventDefault()
     const updatedTitle = title.trim()
 
@@ -20,7 +20,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }) {
     setIsEditing(false)
   }
 
-  function cancelEdit() {
+  const cancelEdit = () => {
     setTitle(task.title)
     setError('')
     setIsEditing(false)
